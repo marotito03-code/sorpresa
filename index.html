@@ -474,8 +474,7 @@ function abrirDia(k) {
     return;
   }
   if (!abierto) {
-    mostrarPanel(`<div class="etq">Mundo ${dia.d}</div><h2>Aún no ha nacido</h2>
-      <p>Este mundo se abre el <b>${dia.d} de diciembre</b>. Hasta entonces, solo es polvo de estrellas.</p>
+    mostrarPanel(`<div class="etq">Día ${dia.d}</div><h2>La sorpresa se podrá abrir en:</h2>
       <div class="cuenta" id="cuenta"></div>`);
     const tic = () => { const el = $("#cuenta"); if (el) el.textContent = fmtCuenta(Universo.msHasta(dia.d)); if (Universo.msHasta(dia.d) <= 0) location.reload(); };
     tic(); relojPanel = setInterval(tic, 1000); return;
@@ -559,7 +558,11 @@ $("#contador").textContent = `${dj.toLocaleString("es-ES")} días desde el prime
 
 const avisar = (html, ms = 5000) => { const a = $("#aviso"); a.innerHTML = html; a.classList.add("on"); clearTimeout(avisar.t); avisar.t = setTimeout(() => a.classList.remove("on"), ms); };
 const qs = new URLSearchParams(location.search);
-if (qs.get("bloqueado")) avisar(`Ese mundo aún no ha nacido. Se abre el <b>${qs.get("bloqueado")} de diciembre</b> ✦`);
+if (qs.get("bloqueado")) {
+  const db = +qs.get("bloqueado"), fin = Date.now() + 6000;
+  const tb = () => { if (Date.now() > fin) return clearInterval(tb.i); avisar(`La sorpresa se podrá abrir en:<div class="cuenta">${fmtCuenta(Universo.msHasta(db))}</div>`, 1500); };
+  tb(); tb.i = setInterval(tb, 1000);
+}
 
 // ---------- música ambiente (sintetizada) ----------
 let audio = null;
@@ -641,7 +644,7 @@ setTimeout(() => { $("#cargando").style.opacity = 0; setTimeout(() => $("#cargan
 // Primera visita del día 1 (o ?intro=1): arranca la intro
 if (mundos[0].abierto && (qs.get("intro") === "1" || !Universo.completado(1))) setTimeout(empezarIntro, 700);
 else if (!Universo.desbloqueado(1)) {
-  const tic = () => { if (Universo.msHasta(1) <= 0) return location.reload(); avisar(`El universo despierta el <b>1 de diciembre</b><div class="cuenta">${fmtCuenta(Universo.msHasta(1))}</div>`, 1500); };
+  const tic = () => { if (Universo.msHasta(1) <= 0) return location.reload(); avisar(`La sorpresa se podrá abrir en:<div class="cuenta">${fmtCuenta(Universo.msHasta(1))}</div>`, 1500); };
   tic(); setInterval(tic, 1000);
 }
 </script>
