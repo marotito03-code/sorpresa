@@ -45,6 +45,7 @@
   #visor .marco{position:relative;width:min(92vw,900px);height:min(70vh,700px);display:flex;align-items:center;justify-content:center;border-radius:14px}
   #visor img,#visor video{display:block;width:100%;height:100%;object-fit:contain;border-radius:10px;filter:drop-shadow(0 0 30px #ff8fc733)}
   #visor img{animation:aparece .8s ease-out both}
+  #visor .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;font-size:34px;padding:0 0 0 6px;display:grid;place-items:center;z-index:3;background:#000a;border:2px solid #fffd;color:#fff;box-shadow:0 0 30px #ff8fc755}
   @keyframes aparece{from{opacity:0}to{opacity:1}}
   #visor .pie{text-align:center;margin-top:14px;max-width:600px}
   #visor .pie h3{margin:0;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:28px;font-weight:500}
@@ -440,13 +441,24 @@ function vistaGeneral() { seguir = null; cerrarPanel(); quitarFotosOrbita(); vol
 const loader = new THREE.TextureLoader();
 let fotosOrbita = null;
 function quitarFotosOrbita() { if (fotosOrbita) { fotosOrbita.parent.remove(fotosOrbita); fotosOrbita = null; } }
+const poster = (f) => f.src.replace(/\.(mp4|mov)$/i, ".poster.jpg");
+// Dibuja un botón ▶ encima del fotograma del vídeo
+function conPlay(t) {
+  const im = t.image, c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const g = c.getContext("2d"); g.drawImage(im, 0, 0);
+  const r = Math.min(c.width, c.height) * 0.16, cx = c.width / 2, cy = c.height / 2;
+  g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  g.lineWidth = r * 0.08; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke();
+  g.fillStyle = "#fff"; g.beginPath(); g.moveTo(cx - r * 0.32, cy - r * 0.48); g.lineTo(cx - r * 0.32, cy + r * 0.48); g.lineTo(cx + r * 0.5, cy); g.closePath(); g.fill();
+  return new THREE.CanvasTexture(c);
+}
 function ponerFotosOrbita(pl, p, gi, pi) {
   quitarFotosOrbita();
-  const imgs = p.fotos.filter((f) => !f.video).slice(0, 8); if (!imgs.length) return;
+  const imgs = p.fotos.slice(0, 8); if (!imgs.length) return;   // fotos Y vídeos (los vídeos con ▶)
   const anillo = new THREE.Group(); anillo.userData.giro = 0.15;
   imgs.forEach((f, i) => {
     const mat = new THREE.SpriteMaterial({ transparent: true, opacity: 0, color: new THREE.Color(0.62, 0.62, 0.62) });
-    loader.load(f.src, (t) => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; const asp = t.image.width / t.image.height; s.scale.set(asp >= 1 ? 1.7 : 1.7 * asp, asp >= 1 ? 1.7 / asp : 1.7, 1); /* proporción exacta, foto entera */ mat.opacity = 1; });
+    loader.load(f.video ? poster(f) : f.src, (t) => { if (f.video) t = conPlay(t); t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; const asp = t.image.width / t.image.height; s.scale.set(asp >= 1 ? 1.7 : 1.7 * asp, asp >= 1 ? 1.7 / asp : 1.7, 1); /* proporción exacta, foto entera */ mat.opacity = 1; });
     const s = new THREE.Sprite(mat); const a = i / imgs.length * Math.PI * 2;
     s.position.set(Math.cos(a) * 2.6, Math.sin(i * 1.7) * 0.5, Math.sin(a) * 2.6); s.scale.set(1.5, 1.5, 1);
     anillo.add(s); clicables.push({ m: s, tipo: "foto", datos: { gi, pi, i: p.fotos.indexOf(f) }, temporal: true });
@@ -547,7 +559,14 @@ function pintarVisor() {
   $("#vTit").textContent = p.titulo; $("#vTxt").textContent = p.texto || "";
   const f = p.fotos[vis.i];
   $("#vMarco").innerHTML = !n ? `<div class="vacio">Este planeta guarda sus fotos en secreto…<br>de momento.</div>` :
-    f.video ? `<video src="${f.src}" controls autoplay playsinline></video>` : `<img src="${f.src}" alt="">`;
+    f.video ? `<video src="${f.src}" poster="${poster(f)}" controls playsinline preload="auto"></video><button class="btn play" id="vPlay" aria-label="Reproducir">▶</button>` : `<img src="${f.src}" alt="">`;
+  const v = $("#vMarco video");
+  if (v) {
+    const bot = $("#vPlay"), ver = () => bot.style.display = v.paused ? "" : "none";
+    v.addEventListener("play", ver); v.addEventListener("pause", ver); v.addEventListener("ended", ver);
+    bot.onclick = (e) => { e.stopPropagation(); if (v.ended) v.currentTime = 0; v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); };
+    v.play().then(ver).catch(ver);   // intenta arrancar solo; si el navegador no deja, queda el botón ▶ grande
+  }
   $("#vIzq").style.display = $("#vDer").style.display = n > 1 ? "" : "none";
 }
 const mover = (d) => { const n = galaxias[vis.gi].planetas[vis.pi].datos.fotos.length; if (n) { vis.i = (vis.i + d + n) % n; pintarVisor(); } };
