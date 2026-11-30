@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#03040a">
-<title>Nuestro Universo</title>
+<title>✦</title>
 <link rel="stylesheet" href="css/estilo.css">
 <style>
   #lienzo{position:fixed;inset:0;display:block;touch-action:none}
@@ -96,7 +96,7 @@
 
 <div id="intro"><div class="frase" id="frase"></div><button class="btn sec saltar" id="bSaltar">Saltar ›</button></div>
 <div id="destello"></div>
-<div id="cargando"><div class="serif">Encendiendo estrellas…</div></div>
+<div id="cargando"></div>
 
 <script src="js/comun.js"></script>
 <script src="js/cofre.js"></script>
@@ -118,6 +118,26 @@ const $ = (s) => document.querySelector(s);
 const MOVIL = matchMedia("(pointer:coarse)").matches || innerWidth < 700;
 // En la web publicada los días van cifrados: Cofre los descifra solo cuando ya han llegado.
 if (window.Cofre) await Cofre.preparar();
+
+// Antes de que se abra el día 1: pantalla completamente negra con una cuenta atrás gigante. Ninguna pista.
+if (!(Universo.desbloqueado(1) && (!window.Cofre || Cofre.tiene(1)))) {
+  const negro = document.createElement("div");
+  negro.style.cssText = "position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;font-family:'Space Grotesk',system-ui,sans-serif";
+  negro.innerHTML = `<div style="font-size:clamp(15px,3.2vw,26px);letter-spacing:.06em;opacity:.75;margin-bottom:2vh">La sorpresa se podrá abrir en:</div>
+    <div id="cuentaGigante" style="font-size:clamp(54px,17vw,260px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em"></div>`;
+  document.body.append(negro);
+  const dos = (n) => String(n).padStart(2, "0");
+  const pinta = () => {
+    const ms = Universo.msHasta(1);
+    if (ms <= 0) { $("#cuentaGigante").textContent = "00:00:00"; clearInterval(pinta.i); setTimeout(() => location.reload(), 2500); return; }
+    const s = ms / 1000 | 0, d = s / 86400 | 0, h = s % 86400 / 3600 | 0, m = s % 3600 / 60 | 0;
+    $("#cuentaGigante").textContent = (d ? d + "d " : "") + dos(h) + ":" + dos(m) + ":" + dos(s % 60);
+  };
+  pinta(); pinta.i = setInterval(pinta, 1000);
+  $("#cargando")?.remove();
+  await new Promise(() => {});   // no se construye nada más
+}
+document.title = "Nuestro Universo";
 const CAL = window.CALENDARIO, REC = window.RECUERDOS || { galaxias: [] };
 
 // ---------- render ----------
