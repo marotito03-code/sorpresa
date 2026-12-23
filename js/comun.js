@@ -5,7 +5,7 @@
 // Nunca se sube nada en modo prueba (localhost o #llave=…): así las pruebas de Alberto no pisan la partida de Lucía.
 (function () {
   const NUBE = "https://sorpresa-lucia-default-rtdb.europe-west1.firebasedatabase.app/partidas/pYCEThlasqx4EWxWxmbKGqvu/claves";
-  const CLAVES = ["universo-lucia-v1", "universo-friendsSave", "colorear-lienzo-v1", "universo-friendsSonido"];
+  const CLAVES = ["universo-lucia-v1", "universo-friendsSave", "colorear-lienzo-v1", "colorear-puente-v1", "universo-friendsSonido"];
   const META = "universo-nube-meta";   // { clave: milisegundos de la última escritura local }
   const ls = window.localStorage; if (!ls) return;
   const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
@@ -37,7 +37,8 @@
     if (k === "universo-friendsSave" && nuevo && viejo) {
       return JSON.stringify({ ...viejo, ...nuevo, done: union(viejo.done, nuevo.done), score: Math.max(viejo.score || 0, nuevo.score || 0), hintUsed: Math.max(viejo.hintUsed || 0, nuevo.hintUsed || 0) });
     }
-    if (k === "colorear-lienzo-v1" && Array.isArray(a) && Array.isArray(b)) return JSON.stringify(union(a, b));
+    if (k.startsWith("colorear-") && Array.isArray(a) && Array.isArray(b))   // casilla a casilla: pintada si lo está en alguno de los dos
+      return JSON.stringify(a.length === b.length ? a.map((v, i) => (v || b[i] ? 1 : 0)) : a.length > b.length ? a : b);
     return tNube > tLoc ? vNube : vLoc;
   }
 
